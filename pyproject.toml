@@ -1,0 +1,12 @@
+[project]
+name = "comfyui-image2prompt"
+description = "Bild → Krea-2-Prompt in ComfyUI, online mit Gemini oder lokal mit Qwen3-VL."
+version = "0.1.0"
+license = { text = "Private use" }
+requires-python = ">=3.10"
+dependencies = ["google-genai>=1.30", "pillow", "numpy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+filterwarnings = ["ignore::FutureWarning", "ignore::DeprecationWarning", "ignore:urllib3 v2:Warning"]

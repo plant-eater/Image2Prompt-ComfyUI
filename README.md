@@ -1,0 +1,108 @@
+# Image2Prompt-ComfyUI
+
+ComfyUI-Nodes, die aus einem Bild einen englischen Prompt für Krea 2 machen. Gegenstück zur Desktop-App [Image2Prompt](https://github.com/plant-eater/Image2Prompt), mit derselben Systemanweisung.
+
+- **Online:** Google Gemini (Standard `gemini-3.5-flash-lite`) mit deinem eigenen API-Schlüssel.
+- **Lokal:** ein Vision-Sprachmodell, das ComfyUI ohnehin geladen hat, z. B. Qwen3-VL 4B aus dem Krea-2-Workflow. Kein Schlüssel, keine Kosten, keine Daten an Google.
+
+## Nodes
+
+### Bild → Krea-Prompt (Kategorie `Image2Prompt`)
+
+| Eingang | Bedeutung |
+|---|---|
+| `backend` | `online (Gemini)` oder `lokal (CLIP-Eingang)` |
+| `length` | `ausführlich` oder `kurz` (40–80 Wörter) |
+| `max_words` | Obergrenze für „ausführlich“, 80–2000, Standard 1000. Ab 250 wird der Prompt in acht Abschnitten erzeugt (Motiv, Personen, Umgebung, Komposition, Licht, Farbe/Stimmung, Stil, Details), damit er lang genug wird. |
+| `user_note` | Eigene Anweisung, Deutsch oder Englisch, z. B. „Mach daraus ein realistisches Foto statt eines Comics“ |
+| `model` | Gemini-Modell, nur online. Wird nie automatisch gewechselt. |
+| `variation` | Ändern erzwingt einen neuen Aufruf; lokal ist es zugleich der Seed |
+| `image` (optional) | Bild, z. B. von „Load Image“ (dort gehen Datei-Upload, Drag-and-drop und Einfügen). Nur das erste Bild eines Batches wird verwendet. |
+| `url` (optional) | Bild-URL, wenn kein Bild angeschlossen ist |
+| `clip` (optional) | Nur lokal: das Vision-Sprachmodell, z. B. der CLIPLoader mit `qwen3vl_4b_fp8_scaled.safetensors`, Typ `krea2` |
+
+Ausgänge: `prompt` (Text), `word_count`, `image` (das verwendete Bild, auch wenn es per URL kam). Der Node zeigt den Prompt zusätzlich an und läuft auch, wenn kein Ausgang verbunden ist.
+
+ComfyUI führt den Node nur erneut aus, wenn sich ein Eingang ändert. Gleiches Bild mit gleichen Einstellungen kostet also keinen zweiten Aufruf.
+
+### Bild aus URL laden
+
+Lädt ein PNG-, JPEG- oder WebP-Bild (max. 20 MB) und gibt es als IMAGE aus. Lokale und private Adressen sind gesperrt, Weiterleitungen werden einzeln geprüft (höchstens 3).
+
+## Einbau in den Krea-2-Workflow
+
+1. Vorlage „Krea 2: Text to Image“ öffnen.
+2. **Bild → Krea-Prompt** hinzufügen, ein „Load Image“ an `image` anschließen.
+3. Den Ausgang `prompt` an den Prompt-Eingang (`value` bzw. „Text String (User Prompt)“) des Subgraphen „Text to Image (Krea-2 Turbo)“ ziehen.
+4. **`prompt_enhance` ausschalten.** Sonst schreibt der Prompt-Enhancer der Vorlage den Prompt auf höchstens 512 Tokens um und hängt einen eigenen Satz an.
+5. Für lokal: `backend` auf `lokal (CLIP-Eingang)` und `clip` an einen CLIPLoader mit `qwen3vl_4b_fp8_scaled.safetensors`, Typ `krea2`. Der Loader der Vorlage steckt im Subgraphen; am einfachsten legst du einen zweiten CLIPLoader mit derselben Datei außerhalb an.
+
+Ob Krea 2 lokal sehr lange Prompts vollständig berücksichtigt, ist nicht dokumentiert. Krea selbst empfiehlt lange, detaillierte Prompts; die Grenze von 512 Tokens betrifft nur den Prompt-Enhancer. Ab 380 Wörtern zeigt der Node einen Hinweis.
+
+## Installation auf RunPod (offizielle ComfyUI-Vorlage, mit Network Volume)
+
+ComfyUI liegt dort unter `/workspace/runpod-slim/ComfyUI`. Weil `/workspace` auf dem Network Volume liegt, bleibt der Node nach dem Beenden des Pods erhalten.
+
+**Variante A, ComfyUI-Manager:** Manager → „Install via Git URL“ → `https://github.com/plant-eater/Image2Prompt-ComfyUI.git` → ComfyUI neu starten. Der Manager installiert dabei `requirements.txt`.
+
+**Variante B, Terminal** (Jupyter oder Web-Terminal des Pods):
+
+```bash
+cd /workspace/runpod-slim/ComfyUI/custom_nodes
+git clone https://github.com/plant-eater/Image2Prompt-ComfyUI.git
+```
+
+Danach die Abhängigkeit `google-genai` mit **dem Python installieren, das ComfyUI ausführt**. Welches das ist, zeigt:
+
+```bash
+ps -eo args | grep "[m]ain.py"
+```
+
+Steht dort z. B. `/workspace/runpod-slim/ComfyUI/.venv/bin/python main.py …`, dann:
+
+```bash
+/workspace/runpod-slim/ComfyUI/.venv/bin/python -m pip install -r /workspace/runpod-slim/ComfyUI/custom_nodes/Image2Prompt-ComfyUI/requirements.txt
+```
+
+Anschließend ComfyUI neu starten (Pod neu starten genügt).
+
+**Aktualisieren:** `git pull` im Ordner des Nodes, dann ComfyUI neu starten.
+
+### Gemini-Schlüssel auf RunPod
+
+Der Schlüssel ist nie ein Eingabefeld, denn ComfyUI speichert Feldwerte im Workflow und in den Metadaten jedes erzeugten PNGs. Der Node liest ihn in dieser Reihenfolge:
+
+1. Umgebungsvariable `GEMINI_API_KEY`
+2. Datei `.env` im Ordner des Nodes (Vorlage: `.env.example`), Zeile `GEMINI_API_KEY=…`
+
+Empfohlen auf RunPod: in der Konsole unter **Secrets** ein Secret anlegen (z. B. `gemini_api_key`), dann beim Pod bzw. Template unter **Environment Variables** `GEMINI_API_KEY` = `{{ RUNPOD_SECRET_gemini_api_key }}` eintragen. Das Ändern der Variablen startet den Pod neu.
+
+Alternativ die `.env`-Datei auf dem Network Volume anlegen. Sie ist per `.gitignore` von Git ausgeschlossen.
+
+### Sicherheit auf RunPod
+
+Die ComfyUI-Adresse eines RunPod-Pods ist öffentlich und ohne Passwort. Wer sie kennt, kann den Node ausführen und dein Gemini-Kontingent verbrauchen. Pod-URL nicht weitergeben und den Pod stoppen, wenn du ihn nicht nutzt.
+
+## Datenschutz
+
+- Online gehen Bild und Anweisung an Google, verkleinert auf höchstens 1536 px und neu als JPEG kodiert (EXIF/GPS fallen weg).
+- Im kostenlosen Gemini-Tarif darf Google Eingaben und Antworten zur Produktverbesserung nutzen; menschliche Prüfer können sie lesen ([Nutzungsbedingungen](https://aistudio.google.com/docs/terms)).
+- Lokal verlässt nichts den Pod.
+
+## Entwicklung
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install pytest pillow numpy google-genai
+.venv/bin/python -m pytest
+```
+
+Die Tests laufen ohne ComfyUI und ohne torch; Gemini und das lokale Modell sind simuliert. `nodes.py` ist die dünne ComfyUI-Schicht und wird nur in echtem ComfyUI geprüft.
+
+Die Regeln in `image2prompt/prompts.py` stammen aus `src/main/prompts/analysis.ts` der App. Ein Test vergleicht beide, wenn die App im Nachbarordner `../BildPrompter` liegt.
+
+## Bekannte Einschränkungen
+
+- Nur das erste Bild eines Batches; mehrere Bilder und das Speichern der Prompts folgen.
+- Lokal gibt es kein erzwungenes JSON-Schema. Die acht Abschnitte entstehen deshalb in acht Aufrufen hintereinander, das dauert länger als online. Ob Qwen3-VL 4B bei expliziten Inhalten antwortet, ist nicht geprüft.
+- DNS-Rebinding beim URL-Abruf: Die geprüfte IP wird für die Verbindung nicht festgehalten, ein bewusst akzeptiertes Restrisiko.
