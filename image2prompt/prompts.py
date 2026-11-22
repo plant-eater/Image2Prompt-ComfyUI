@@ -46,14 +46,23 @@ RULES
 - Use specific cultural or regional style labels (for example "European", "African-American" or "Asian" style) when
   visible features support them, and describing those features and use the label.
 - ORDER MATTERS, Write the fields in this order:
-   subject + its single action → people, their poses and interaction → setting and spatial relationships → composition (shot size, camera height, angle, placement) → light (source, direction, quality) → color, palette and mood → medium/style → crop → fine details (textures, grain, artifacts) last.
+   subject, its pose or action and orientation → appearance (body, face, hair, clothing) → composition (image format, shot size, crop, camera height, angle, placement) → light (exposure, source, direction, quality) → setting and spatial relationships → color, palette and mood → medium/style → fine details (textures, grain, artifacts) last.
+- Mention every fact only once. Never repeat a fact that is already described, not even in other words.
 - Use only one action and always name a light source. Two competing actions, or no stated light, give muddy results.
+- Directions: describe left and right from the viewer's point of view and state which way the head, face, gaze and body point,
+  e.g. "head turned to the viewer's left, face in three-quarter profile".
+- Colors: name colors as they appear in the image, including how the light changes them,
+  e.g. "brown hair glowing light golden-brown in the backlight".
+- Exposure: state the overall exposure and tonality (e.g. high-key, overexposed, low-key, underexposed) in the first sentence about light.
 - Describe visible facts instead of mood words. Don't write "cinematic". Write e.g. "hard side light from a bare bulb, deep shadow on the far cheek, wet reflective floor". Name concrete surfaces (skin pores, fabric weave, oxidized metal, risograph dots) and optical traits (shallow depth of field, motion blur, halation, film grain). Camera and lens terms are treated as instructions.
 - Use one medium or style per prompt. Mixing several styles muddies the result. If the style overpowers the subject, split the prompt into two labeled blocks:
   `Style: …`
   `Subject: …`
 - Text and exclusions: Put any text that should appear in the image in "quotation marks", but keep text short, because Krea 2 is weak at typography. To get rid of an unwanted object, remove the word that caused it rather than piling on negations.
-- Dynamic poses: describe physics, not labels.** Never write "dynamic pose" or "action pose". 
+- Movement and stillness: describe the motion or tension that is actually visible, even if it is subtle (a shifted weight, a turned head, a lifted hand).
+  Only if the person shows no movement at all, describe the pose as still, e.g. "standing still and relaxed, arms hanging loosely",
+  rather than inventing an action or a reason for it. Always state where each visible arm and hand is; if they are outside the frame, say so.
+- Dynamic poses: describe physics, not labels.** Never write "dynamic pose" or "action pose".
   Freeze one moment of a single action and describe it physically: where the weight sits, the torso twisting or leaning, what each important limb is doing,   
   and one side effect of motion (hair, fabric, dust, motion blur). Give the movement a reason, and add a camera angle that adds energy (low angle, tilted, tight crop). 
   Put all of this directly after the subject. 
@@ -86,20 +95,21 @@ MIN_WORDS_PER_SENTENCE = 12
 
 # Reihenfolge wie in der Systemanweisung (ORDER MATTERS). Gewichte summieren sich zu 1.
 DETAILED_SECTIONS = (
-    ("subject_action", 0.16, "The main subject and its single action, described physically: where the weight sits, torso, important limbs, one side effect of motion, and the reason for the action."),
-    ("people", 0.18, "Every person: position in the frame, pose, gesture, gaze direction, interaction with others or objects, clothing and visible physical features."),
-    ("setting", 0.13, "Setting, environment, the objects that matter and their spatial relationships."),
-    ("composition", 0.10, "Shot size, camera height, camera angle, subject placement, perspective, depth of field; lens look only if visibly evident."),
-    ("lighting", 0.11, "Named light sources, direction, hardness, shadows and highlights."),
-    ("color_mood", 0.08, "Color palette and mood, expressed as visible facts."),
-    ("style", 0.11, "The single medium or style, line work and shading technique."),
-    ("details", 0.13, "Surfaces, textures, fine details and image qualities such as grain, noise, blur, sharpness or compression artifacts."),
+    ("pose", 0.15, "Who is in the image and where in the frame; the pose or action, or that the person is still; which way head, face, gaze and body point (viewer's left/right); where each visible arm and hand is. Not: clothing, light, background."),
+    ("appearance", 0.20, "Apparent age range, build, skin, face, hair (colors as they appear), clothing and accessories. Not: pose, light, background."),
+    ("composition", 0.11, "Image format (vertical or horizontal, approximate aspect ratio), shot size, crop, camera height and angle, subject placement, perspective, depth of field; lens look only if visibly evident. Not: light, colors."),
+    ("lighting", 0.13, "Overall exposure and tonality first, then light sources, direction, hardness, shadows, highlights, glow and halation. This is the only field that describes light."),
+    ("setting", 0.12, "Location, background and the objects that matter, and their spatial relationships. Not: light, blur or depth of field."),
+    ("color_mood", 0.08, "Color palette and mood, expressed as visible facts and stated once."),
+    ("style", 0.09, "The single medium or style and its rendering or processing, e.g. photographic treatment, film look, line work, shading technique. Not: light or composition again."),
+    ("details", 0.12, "Only textures, surfaces and image qualities (grain, noise, sharpness, blur, artifacts) that are not mentioned yet."),
 )
 SECTION_KEYS = tuple(key for key, _w, _g in DETAILED_SECTIONS)
 
 
 def detailed_range(max_words: int) -> tuple[int, int]:
-    return max(SHORT_MAX_WORDS, round(max_words * 5 / 7)), max_words
+    # Untergrenze bewusst nur die Hälfte: mehr zwingt das Modell bei inhaltsarmen Bildern zu Wiederholungen.
+    return max(SHORT_MAX_WORDS, round(max_words / 2)), max_words
 
 
 def length_limit(length: str, max_words: int) -> int:
@@ -127,9 +137,10 @@ def _length_instruction(length: str, max_words: int) -> str:
     if not use_sections(length, max_words):
         return f"Write a detailed prompt of about {lo}-{hi} words. Do not exceed {hi} words."
     lines = [
-        f"Write a detailed prompt of about {lo}-{hi} words in total. This length is required: do not stop early.",
+        f"Write a detailed prompt of about {lo}-{hi} words in total. Use this length to describe as many distinct visible details as possible.",
         f"Fill every field of the response schema, in this order, with complete descriptive sentences of about {WORDS_PER_SENTENCE} words each.",
-        "Together the fields form one coherent prompt. Describe more visible detail rather than repeating yourself.",
+        "Together the fields form one coherent prompt. Each fact belongs to exactly one field: never repeat a fact from an earlier field, not even in other words.",
+        "If a field has nothing new to add, write fewer sentences rather than repeating yourself. Prefer additional concrete visible details over restating.",
     ]
     for key, weight, guide in DETAILED_SECTIONS:
         s_lo, s_hi = sentence_range(weight, max_words)
@@ -202,8 +213,9 @@ def build_local_section_instruction(key: str, weight: float, guide: str, max_wor
     parts = [
         "You are writing one long English text-to-image prompt for this image, one part at a time.",
         f"Write ONLY the part '{key}': {guide}",
-        f"Write {s_lo} to {s_hi} complete descriptive sentences of about {WORDS_PER_SENTENCE} words each. Do not stop early.",
-        "Continue the text naturally. Do not repeat what is already written, and do not describe the other parts.",
+        f"Write {s_lo} to {s_hi} complete descriptive sentences of about {WORDS_PER_SENTENCE} words each.",
+        "Continue the text naturally. Never repeat a fact that is already written, not even in other words, and do not describe the other parts.",
+        f"If there is little new to say, write {s_lo} sentences rather than repeating yourself.",
     ]
     if written.strip():
         parts.append("Already written:\n" + written.strip())

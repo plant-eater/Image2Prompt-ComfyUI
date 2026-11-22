@@ -13,15 +13,17 @@ ComfyUI-Nodes, die aus einem Bild einen englischen Prompt für Krea 2 machen. Ge
 |---|---|
 | `backend` | `online (Gemini)` oder `lokal (CLIP-Eingang)` |
 | `length` | `ausführlich` oder `kurz` (40–80 Wörter) |
-| `max_words` | Obergrenze für „ausführlich“, 80–2000, Standard 1000. Ab 250 wird der Prompt in acht Abschnitten erzeugt (Motiv, Personen, Umgebung, Komposition, Licht, Farbe/Stimmung, Stil, Details), damit er lang genug wird. |
+| `max_words` | Obergrenze für „ausführlich“, 80–2000, Standard 1000. Ab 250 wird der Prompt in acht Abschnitten erzeugt (Pose, Aussehen, Komposition, Licht, Umgebung, Farbe/Stimmung, Stil, Details). Jeder Abschnitt hat eine feste Zuständigkeit, damit nichts doppelt vorkommt. Je nach Bild entstehen etwa 50–100 % von `max_words`. |
 | `user_note` | Eigene Anweisung, Deutsch oder Englisch, z. B. „Mach daraus ein realistisches Foto statt eines Comics“ |
 | `model` | Gemini-Modell, nur online. Wird nie automatisch gewechselt. |
 | `variation` | Ändern erzwingt einen neuen Aufruf; lokal ist es zugleich der Seed |
+| `match_size` | An: `width`/`height` folgen dem Seitenverhältnis des Bildes. Aus (Standard): quadratisch mit derselben Pixelzahl. |
+| `megapixels` | Pixelzahl für `width`/`height`, Standard 1.0 (z. B. 1024 × 1024), bis 4.2 |
 | `image` (optional) | Bild, z. B. von „Load Image“ (dort gehen Datei-Upload, Drag-and-drop und Einfügen). Nur das erste Bild eines Batches wird verwendet. |
 | `url` (optional) | Bild-URL, wenn kein Bild angeschlossen ist |
 | `clip` (optional) | Nur lokal: das Vision-Sprachmodell, z. B. der CLIPLoader mit `qwen3vl_4b_fp8_scaled.safetensors`, Typ `krea2` |
 
-Ausgänge: `prompt` (Text), `word_count`, `image` (das verwendete Bild, auch wenn es per URL kam). Der Node zeigt den Prompt zusätzlich an und läuft auch, wenn kein Ausgang verbunden ist.
+Ausgänge: `prompt` (Text), `word_count`, `image` (das verwendete Bild, auch wenn es per URL kam), `width` und `height` (auf 16 gerundet). Der Node zeigt den Prompt zusätzlich an und läuft auch, wenn kein Ausgang verbunden ist.
 
 ComfyUI führt den Node nur erneut aus, wenn sich ein Eingang ändert. Gleiches Bild mit gleichen Einstellungen kostet also keinen zweiten Aufruf.
 
@@ -35,7 +37,8 @@ Lädt ein PNG-, JPEG- oder WebP-Bild (max. 20 MB) und gibt es als IMAGE aus. Lok
 2. **Bild → Krea-Prompt** hinzufügen, ein „Load Image“ an `image` anschließen.
 3. Den Ausgang `prompt` an den Prompt-Eingang (`value` bzw. „Text String (User Prompt)“) des Subgraphen „Text to Image (Krea-2 Turbo)“ ziehen.
 4. **`prompt_enhance` ausschalten.** Sonst schreibt der Prompt-Enhancer der Vorlage den Prompt auf höchstens 512 Tokens um und hängt einen eigenen Satz an.
-5. Für lokal: `backend` auf `lokal (CLIP-Eingang)` und `clip` an einen CLIPLoader mit `qwen3vl_4b_fp8_scaled.safetensors`, Typ `krea2`. Der Loader der Vorlage steckt im Subgraphen; am einfachsten legst du einen zweiten CLIPLoader mit derselben Datei außerhalb an.
+5. Bildformat wie im Original: `match_size` einschalten und `width`/`height` an die gleichnamigen Eingänge des Subgraphen ziehen. Ohne diese Verbindung bestimmt der Auflösungs-Node der Vorlage das Format.
+6. Für lokal: `backend` auf `lokal (CLIP-Eingang)` und `clip` an einen CLIPLoader mit `qwen3vl_4b_fp8_scaled.safetensors`, Typ `krea2`. Der Loader der Vorlage steckt im Subgraphen; am einfachsten legst du einen zweiten CLIPLoader mit derselben Datei außerhalb an.
 
 Ob Krea 2 lokal sehr lange Prompts vollständig berücksichtigt, ist nicht dokumentiert. Krea selbst empfiehlt lange, detaillierte Prompts; die Grenze von 512 Tokens betrifft nur den Prompt-Enhancer. Ab 380 Wörtern zeigt der Node einen Hinweis.
 

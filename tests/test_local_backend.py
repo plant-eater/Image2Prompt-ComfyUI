@@ -17,7 +17,7 @@ def test_detailed_generates_one_paragraph_per_section():
     text, kwargs = clip.tokenize_calls[0]
     assert kwargs["images"] == [IMG]
     assert kwargs["system_prompt"] == prompts.LOCAL_SYSTEM_INSTRUCTION
-    assert "subject_action" in text and "Als Foto" in text
+    assert "pose" in text and "Als Foto" in text
     # Ab dem zweiten Abschnitt steht das bisher Geschriebene im Auftrag.
     assert "Already written" in clip.tokenize_calls[1][0] and "call 1" in clip.tokenize_calls[1][0]
     assert [c["seed"] for c in clip.generate_calls] == list(range(5, 13))

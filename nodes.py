@@ -11,6 +11,7 @@ from .image2prompt import pipeline, prompts
 from .image2prompt.config import DEFAULT_MODEL
 from .image2prompt.errors import Image2PromptError
 from .image2prompt.image_prep import MAX_UPLOAD_EDGE, bytes_to_array
+from .image2prompt.size import DEFAULT_MEGAPIXELS, MAX_MEGAPIXELS, MIN_MEGAPIXELS, describe, matched_size, square_size
 from .image2prompt.url_fetch import fetch_image
 
 CATEGORY = "Image2Prompt"
@@ -68,6 +69,10 @@ class ImageToKreaPrompt(io.ComfyNode):
                 io.String.Input("model", default=DEFAULT_MODEL, tooltip="Gemini-Modell (nur online). Es wird nie automatisch gewechselt."),
                 io.Int.Input("variation", default=0, min=0, max=2**31 - 1, control_after_generate=False,
                              tooltip="Ändern erzwingt einen neuen Aufruf. Lokal ist es zugleich der Seed."),
+                io.Boolean.Input("match_size", default=False, label_on="an", label_off="aus",
+                                 tooltip="An: width/height folgen dem Seitenverhältnis des Bildes. Aus: quadratisch mit derselben Pixelzahl."),
+                io.Float.Input("megapixels", default=DEFAULT_MEGAPIXELS, min=MIN_MEGAPIXELS, max=MAX_MEGAPIXELS, step=0.05,
+                               tooltip="Pixelzahl für width/height. Krea 2 unterstützt etwa 1 bis 4 MP (1K bis 2K)."),
                 io.Image.Input("image", optional=True, tooltip="Bild, z. B. von „Load Image“. Nur das erste Bild eines Batches wird verwendet."),
                 io.String.Input("url", optional=True, default="", tooltip="Bild-URL, wenn kein Bild angeschlossen ist."),
                 io.Clip.Input("clip", optional=True, tooltip="Nur lokal: Vision-Sprachmodell, z. B. CLIPLoader mit qwen3vl_4b, Typ krea2."),
@@ -76,11 +81,14 @@ class ImageToKreaPrompt(io.ComfyNode):
                 io.String.Output("prompt", display_name="prompt"),
                 io.Int.Output("word_count", display_name="word_count"),
                 io.Image.Output("image", display_name="image"),
+                io.Int.Output("width", display_name="width", tooltip="Für die Auflösung im Krea-Workflow, siehe match_size."),
+                io.Int.Output("height", display_name="height"),
             ],
         )
 
     @classmethod
-    def execute(cls, backend, length, max_words, user_note, model, variation, image=None, url="", clip=None) -> io.NodeOutput:
+    def execute(cls, backend, length, max_words, user_note, model, variation, match_size=False,
+                megapixels=DEFAULT_MEGAPIXELS, image=None, url="", clip=None) -> io.NodeOutput:
         deps = pipeline.Deps(to_local=_to_local, progress=_progress())
         try:
             result = pipeline.run(backend=backend, image=_to_array(image), url=url or "", clip=clip, length=length,
@@ -91,7 +99,11 @@ class ImageToKreaPrompt(io.ComfyNode):
         if result.over_krea_hint:
             info += " · lang: ob Krea 2 lokal alles berücksichtigt, ist nicht dokumentiert"
         out_image = image[:1] if image is not None else _to_tensor(result.image)
-        return io.NodeOutput(result.prompt, result.words, out_image, ui=ui.PreviewText(f"{result.prompt}\n\n[{info}]"))
+        src_h, src_w = result.image.shape[0], result.image.shape[1]
+        width, height = matched_size(src_w, src_h, megapixels) if match_size else square_size(megapixels)
+        info += f" · Größe {describe(width, height)}" + ("" if match_size else ", match_size aus")
+        return io.NodeOutput(result.prompt, result.words, out_image, width, height,
+                             ui=ui.PreviewText(f"{result.prompt}\n\n[{info}]"))
 
 
 class LoadImageFromUrl(io.ComfyNode):

@@ -19,7 +19,7 @@ def test_sends_image_instruction_schema_and_joins_sections_in_order():
     assert call["model"] == "gemini-3.5-flash-lite"
     parts = call["contents"][0]["parts"]
     assert parts[0]["inline_data"] == {"mime_type": "image/jpeg", "data": b"\xff\xd8\xffJPEG"}
-    assert "714-1000 words" in parts[1]["text"]
+    assert "500-1000 words" in parts[1]["text"]
     cfg = call["config"]
     assert cfg["system_instruction"] == prompts.ONLINE_SYSTEM_INSTRUCTION
     assert cfg["response_mime_type"] == "application/json"
@@ -27,7 +27,7 @@ def test_sends_image_instruction_schema_and_joins_sections_in_order():
     assert cfg["http_options"]["timeout"] == 90_000
     paragraphs = out.split("\n\n")
     assert len(paragraphs) == 8
-    assert paragraphs[0] == "subject_action sentence 0. subject_action sentence 1."
+    assert paragraphs[0] == "pose sentence 0. pose sentence 1."
     assert paragraphs[-1].startswith("details")
 
 

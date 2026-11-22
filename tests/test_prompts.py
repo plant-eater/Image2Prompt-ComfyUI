@@ -30,7 +30,7 @@ def test_weights_sum_to_one_and_sentence_minimum_reaches_target():
 
 
 def test_ranges():
-    assert prompts.detailed_range(1000) == (714, 1000)
+    assert prompts.detailed_range(1000) == (500, 1000)
     assert prompts.length_limit("short", 1000) == 80
     assert not prompts.use_sections("detailed", 249)
     assert prompts.use_sections("detailed", 250)
@@ -49,4 +49,4 @@ def test_user_note_is_appended_only_when_present():
     with_note = prompts.build_user_instruction("detailed", 1000, "  Als Foto statt Comic ")
     assert "Additional instructions from the user" in with_note and "Als Foto statt Comic" in with_note
     assert "Additional instructions" not in prompts.build_user_instruction("detailed", 1000, "   ")
-    assert "714-1000 words" in prompts.build_user_instruction("detailed", 1000)
+    assert "500-1000 words" in prompts.build_user_instruction("detailed", 1000)
