@@ -12,11 +12,11 @@ ComfyUI-Nodes, die aus einem Bild einen englischen Prompt für Krea 2 machen.
 | Eingang | Bedeutung |
 |---|---|
 | `backend` | `online (Gemini)` oder `lokal (CLIP-Eingang)` |
-| `length` | `ausführlich` oder `kurz` (40–80 Wörter) |
-| `max_words` | Obergrenze für „ausführlich“, 80–2000, Standard 1000. Ab 250 wird der Prompt in acht Abschnitten erzeugt (Pose, Aussehen, Komposition, Licht, Umgebung, Farbe/Stimmung, Stil, Details). Jeder Abschnitt hat eine feste Zuständigkeit, damit nichts doppelt vorkommt. Je nach Bild entstehen etwa 50–100 % von `max_words`. |
+| `length` | `ausführlich` oder `kurz` (höchstens 500 Wörter) |
+| `max_words` | Obergrenze in Wörtern, 80–2000, Standard 1000. Für `kurz` gelten höchstens 500, auch wenn hier mehr steht. Die Grenze ist eine Vorgabe an das Modell; der Node schneidet nichts ab. Ab 250 wird der Prompt in acht Abschnitten erzeugt (Pose, Aussehen, Komposition, Licht, Umgebung, Farbe/Stimmung, Stil, Details). Jeder Abschnitt hat eine feste Zuständigkeit, damit nichts doppelt vorkommt. Je nach Bild entstehen etwa 50–100 % der Obergrenze, bei `kurz` also etwa 250–500 Wörter. |
 | `user_note` | Eigene Anweisung, Deutsch oder Englisch, z. B. „Mach daraus ein realistisches Foto statt eines Comics“ |
 | `model` | Gemini-Modell, nur online. Wird nie automatisch gewechselt. |
-| `variation` | Ändern erzwingt einen neuen Aufruf; lokal ist es zugleich der Seed |
+| `variation` | Eine neue Zahl erzwingt einen neuen Aufruf; lokal ist sie zugleich der Seed. Das Feld darunter bestimmt, was nach jedem Lauf passiert, siehe [Neuer Prompt bei jedem Lauf](#neuer-prompt-bei-jedem-lauf). |
 | `match_size` | An: `width`/`height` folgen dem Seitenverhältnis des Bildes. Aus (Standard): quadratisch mit derselben Pixelzahl. |
 | `megapixels` | Pixelzahl für `width`/`height`, Standard 1.0 (z. B. 1024 × 1024), bis 4.2 |
 | `image` (optional) | Bild, z. B. von „Load Image“ (dort gehen Datei-Upload, Drag-and-drop und Einfügen). Nur das erste Bild eines Batches wird verwendet. |
@@ -25,7 +25,19 @@ ComfyUI-Nodes, die aus einem Bild einen englischen Prompt für Krea 2 machen.
 
 Ausgänge: `prompt` (Text), `word_count`, `image` (das verwendete Bild, auch wenn es per URL kam), `width` und `height` (auf 16 gerundet). Der Node zeigt den Prompt zusätzlich an und läuft auch, wenn kein Ausgang verbunden ist.
 
-ComfyUI führt den Node nur erneut aus, wenn sich ein Eingang ändert. Gleiches Bild mit gleichen Einstellungen kostet also keinen zweiten Aufruf.
+#### Neuer Prompt bei jedem Lauf
+
+ComfyUI führt den Node nur erneut aus, wenn sich ein Eingang ändert. Deshalb bekommt `variation` nach jedem Lauf automatisch eine neue Zahl. Das Feld direkt darunter (`control after generate`) steuert das:
+
+| Wert | Wirkung |
+|---|---|
+| `randomize` (Standard) | neue Zufallszahl, also bei jedem Lauf ein neuer Prompt |
+| `increment` / `decrement` | Zahl plus eins / minus eins |
+| `fixed` | Zahl bleibt, der vorhandene Prompt wird wiederverwendet und kostet keinen neuen Aufruf |
+
+- Außer bei `fixed` verbraucht online **jeder Lauf einen Gemini-Aufruf**, auch wenn du nur am Krea-Teil etwas änderst.
+- Gefällt dir ein Prompt, stelle auf `fixed`. Die Zahl wurde nach dem Lauf schon gewechselt, der nächste Lauf erzeugt deshalb noch einmal einen neuen Prompt; erst danach bleibt er gleich. Um genau den vorhandenen Prompt zu behalten, kopiere ihn aus der Anzeige.
+- Ältere Workflows funktionieren weiter und bekommen beim Öffnen `randomize`. Nach dem Aktualisieren ComfyUI neu starten **und** die Browserseite neu laden.
 
 ### Bild aus URL laden
 
@@ -112,7 +124,7 @@ Der Schlüssel ist bewusst kein Eingabefeld am Node: ComfyUI speichert Feldwerte
 cd /workspace/runpod-slim/ComfyUI/custom_nodes/Image2Prompt-ComfyUI && git pull
 ```
 
-Danach wie in Schritt 4 neu starten.
+Danach wie in Schritt 4 neu starten und die Browserseite neu laden.
 
 ### Selbst an `prompts.py` herumprobieren
 

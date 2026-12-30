@@ -9,8 +9,7 @@ from __future__ import annotations
 
 import math
 
-SHORT_MIN_WORDS = 40
-SHORT_MAX_WORDS = 80
+SHORT_MAX_WORDS = 500
 DEFAULT_MAX_WORDS = 1000
 MIN_MAX_WORDS = 80
 MAX_MAX_WORDS = 2000
@@ -88,7 +87,7 @@ no markdown, no quotation marks around the text, no commentary, no reasoning.
 ONLINE_SYSTEM_INSTRUCTION = RULES + "\n\n" + ONLINE_OUTPUT
 LOCAL_SYSTEM_INSTRUCTION = RULES + "\n\n" + LOCAL_OUTPUT
 
-# Ab dieser Obergrenze wird die Ausführlich-Variante abschnittsweise angefordert.
+# Ab dieser Obergrenze wird der Prompt abschnittsweise angefordert.
 SECTIONED_MIN_WORDS = 250
 WORDS_PER_SENTENCE = 20
 MIN_WORDS_PER_SENTENCE = 12
@@ -107,13 +106,18 @@ DETAILED_SECTIONS = (
 SECTION_KEYS = tuple(key for key, _w, _g in DETAILED_SECTIONS)
 
 
+def word_limit(length: str, max_words: int) -> int:
+    """Tatsächliche Obergrenze: „kurz“ ist zusätzlich bei SHORT_MAX_WORDS gedeckelt."""
+    return min(max_words, SHORT_MAX_WORDS) if length == "short" else max_words
+
+
 def detailed_range(max_words: int) -> tuple[int, int]:
     # Untergrenze bewusst nur die Hälfte: mehr zwingt das Modell bei inhaltsarmen Bildern zu Wiederholungen.
-    return max(SHORT_MAX_WORDS, round(max_words / 2)), max_words
+    return max(MIN_MAX_WORDS, round(max_words / 2)), max_words
 
 
 def use_sections(length: str, max_words: int) -> bool:
-    return length == "detailed" and max_words >= SECTIONED_MIN_WORDS
+    return word_limit(length, max_words) >= SECTIONED_MIN_WORDS
 
 
 def sentence_range(weight: float, max_words: int) -> tuple[int, int]:
@@ -124,11 +128,7 @@ def sentence_range(weight: float, max_words: int) -> tuple[int, int]:
 
 
 def _length_instruction(length: str, max_words: int) -> str:
-    if length == "short":
-        return (
-            f"Write a concise prompt of about {SHORT_MIN_WORDS}-{SHORT_MAX_WORDS} words. "
-            "Keep only the most important subject, composition and style information."
-        )
+    max_words = word_limit(length, max_words)
     lo, hi = detailed_range(max_words)
     if not use_sections(length, max_words):
         return f"Write a detailed prompt of about {lo}-{hi} words. Do not exceed {hi} words."
@@ -184,7 +184,7 @@ def build_sectioned_schema(max_words: int) -> dict:
 
 
 def response_schema(length: str, max_words: int) -> dict:
-    return build_sectioned_schema(max_words) if use_sections(length, max_words) else PROMPT_RESPONSE_SCHEMA
+    return build_sectioned_schema(word_limit(length, max_words)) if use_sections(length, max_words) else PROMPT_RESPONSE_SCHEMA
 
 
 # --- Lokales Modell -------------------------------------------------------
@@ -193,14 +193,8 @@ def response_schema(length: str, max_words: int) -> dict:
 
 
 def build_local_single_instruction(length: str, max_words: int, user_note: str = "") -> str:
-    if length == "short":
-        base = (
-            f"Write a concise prompt of about {SHORT_MIN_WORDS}-{SHORT_MAX_WORDS} words for this image. "
-            "Keep only the most important subject, composition and style information."
-        )
-    else:
-        lo, hi = detailed_range(max_words)
-        base = f"Write a detailed prompt of about {lo}-{hi} words for this image. Do not exceed {hi} words."
+    lo, hi = detailed_range(word_limit(length, max_words))
+    base = f"Write a detailed prompt of about {lo}-{hi} words for this image. Do not exceed {hi} words."
     return _with_note(base, user_note)
 
 

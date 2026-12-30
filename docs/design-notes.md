@@ -26,7 +26,7 @@ Leitlinien hinter den Regeln:
 
 ### Prompt-Länge
 
-- **Kurz:** etwa 40 bis 80 Wörter (`SHORT_MIN_WORDS`, `SHORT_MAX_WORDS`).
+- **Kurz:** höchstens 500 Wörter (`SHORT_MAX_WORDS`), bei kleinerem `max_words` entsprechend weniger. Sonst gleich erzeugt wie „ausführlich“, weil Gemini in einem freien Textfeld oft schon nach 80 bis 300 Wörtern aufhört.
 - **Ausführlich:** Obergrenze einstellbar (`max_words`, 80 bis 2000). Ab 250 Wörtern wird abschnittsweise erzeugt (`SECTIONED_MIN_WORDS`).
 - **Hintergrund zu `KREA_TOKEN_HINT_WORDS = 380`:** Der [Referenzcode von Krea](https://github.com/krea-ai/krea-2/blob/main/encoder.py) und die [Diffusers-Pipeline](https://github.com/huggingface/diffusers/blob/main/src/diffusers/pipelines/krea2/pipeline_krea2.py) schneiden standardmäßig nach 512 Tokens ab, das sind etwa 350 bis 400 englische Wörter. [ComfyUI](https://github.com/comfyanonymous/ComfyUI/blob/master/comfy/text_encoders/qwen3vl.py) kürzt nicht (Stand Dezember 2026). Wie gut das Modell Text jenseits von 512 Tokens umsetzt, ist nicht dokumentiert. Deshalb gibt es ab 380 Wörtern einen Hinweis neben der Wortanzahl. Prompts werden nie stillschweigend gekürzt.
 

@@ -37,8 +37,9 @@ def analyze_local(clip, image, length: str, max_words: int, user_note: str = "",
         raise err("local_no_clip", "Für das lokale Modell muss der Eingang „clip“ angeschlossen sein, "
                   "z. B. an den CLIPLoader mit Qwen3-VL (Typ krea2).")
 
+    max_words = prompts.word_limit(length, max_words)
     if not prompts.use_sections(length, max_words):
-        budget = prompts.local_token_budget(6 if length == "short" else max(6, round(max_words / 15)))
+        budget = prompts.local_token_budget(max(6, round(max_words / 15)))
         text = _generate(clip, prompts.build_local_single_instruction(length, max_words, user_note), image, budget, seed)
         if not text:
             raise err("invalid_response", "Das lokale Modell hat keinen Text geliefert.")
