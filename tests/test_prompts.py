@@ -27,7 +27,6 @@ def test_weights_sum_to_one_and_sentence_minimum_reaches_target():
 
 def test_ranges():
     assert prompts.detailed_range(1000) == (500, 1000)
-    assert prompts.length_limit("short", 1000) == 80
     assert not prompts.use_sections("detailed", 249)
     assert prompts.use_sections("detailed", 250)
     assert not prompts.use_sections("short", 2000)

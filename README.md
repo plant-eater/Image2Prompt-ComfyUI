@@ -40,7 +40,7 @@ Lädt ein PNG-, JPEG- oder WebP-Bild (max. 20 MB) und gibt es als IMAGE aus. Lok
 5. Bildformat wie im Original: `match_size` einschalten und `width`/`height` an die gleichnamigen Eingänge des Subgraphen ziehen. Ohne diese Verbindung bestimmt der Auflösungs-Node der Vorlage das Format.
 6. Für lokal: `backend` auf `lokal (CLIP-Eingang)` und `clip` an einen CLIPLoader mit `qwen3vl_4b_fp8_scaled.safetensors`, Typ `krea2`. Der Loader der Vorlage steckt im Subgraphen; am einfachsten legst du einen zweiten CLIPLoader mit derselben Datei außerhalb an.
 
-Ob Krea 2 lokal sehr lange Prompts vollständig berücksichtigt, ist nicht dokumentiert. Krea selbst empfiehlt lange, detaillierte Prompts; die Grenze von 512 Tokens betrifft nur den Prompt-Enhancer. Ab 380 Wörtern zeigt der Node einen Hinweis.
+Krea selbst empfiehlt lange, detaillierte Prompts. ComfyUI kürzt den Prompt nicht, der Referenzcode von Krea dagegen schneidet nach 512 Tokens ab (etwa 350 bis 400 Wörter). Wie gut Krea 2 in ComfyUI Text jenseits davon umsetzt, ist nicht dokumentiert. Ab 380 Wörtern zeigt der Node deshalb einen Hinweis.
 
 ## Installation auf RunPod – Schritt für Schritt
 
@@ -100,7 +100,6 @@ Der Schlüssel ist bewusst kein Eingabefeld am Node: ComfyUI speichert Feldwerte
 |---|---|
 | `git clone` meldet `already exists` | Der Node ist schon installiert, z. B. weil das Network Volume ihn vom letzten Pod mitbringt. Stattdessen aktualisieren (siehe unten). |
 | Dritte Zeile meldet `No such file or directory` | ComfyUI hat den ersten Start noch nicht beendet. Ein, zwei Minuten warten und die Zeile wiederholen. Den Namen der Umgebung zeigt `ls -d /workspace/runpod-slim/ComfyUI/.venv*`. |
-| `cat: /proc//environ: No such file or directory` | Kommt von einer älteren Anleitung und heißt dasselbe: ComfyUI läuft noch nicht. Der Befehl wird nicht mehr gebraucht. |
 | Ob ComfyUI schon läuft? | `ps -eo pid,args \| grep -i "[m]ain.py"` – leere Ausgabe heißt: startet noch. |
 | Node erscheint nicht in der Suche | ComfyUI nicht neu gestartet (Schritt 4) oder Schritt 3 hat einen Fehler gemeldet. Fehlermeldung aus dem Terminal ansehen. |
 | Neuer Pod mit **demselben** Network Volume | Nichts zu tun. Node und Google-Paket liegen auf dem Volume. Nur der Schlüssel muss als Umgebungsvariable am neuen Pod eingetragen sein. |
@@ -125,7 +124,7 @@ Danach wie in Schritt 4 neu starten.
   cd /workspace/runpod-slim/ComfyUI/custom_nodes/Image2Prompt-ComfyUI && git checkout -- image2prompt/prompts.py
   ```
 
-- Gute Formulierungen am besten notieren und dauerhaft in Node und Desktop-App übernehmen lassen, damit beide gleich bleiben.
+- Gute Formulierungen am besten notieren und dauerhaft ins Repository übernehmen lassen, sonst gehen sie beim Zurücksetzen verloren.
 
 ### Sicherheit auf RunPod
 

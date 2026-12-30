@@ -66,7 +66,7 @@ def map_gemini_error(exc: BaseException, model: str) -> Image2PromptError:
         if code == 403:
             return err("permission", "Der Schlüssel hat keine Berechtigung für dieses Modell (403).")
         if code == 404:
-            return err("model_not_found", f"Das Modell „{model}“ wurde nicht gefunden (404). Die App wechselt nicht von selbst auf ein anderes Modell.")
+            return err("model_not_found", f"Das Modell „{model}“ wurde nicht gefunden (404). Der Node wechselt nicht von selbst auf ein anderes Modell.")
         if code == 408:
             return err("timeout", "Zeitüberschreitung bei Gemini (408).")
         if code == 429:

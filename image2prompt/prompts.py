@@ -112,10 +112,6 @@ def detailed_range(max_words: int) -> tuple[int, int]:
     return max(SHORT_MAX_WORDS, round(max_words / 2)), max_words
 
 
-def length_limit(length: str, max_words: int) -> int:
-    return SHORT_MAX_WORDS if length == "short" else max_words
-
-
 def use_sections(length: str, max_words: int) -> bool:
     return length == "detailed" and max_words >= SECTIONED_MIN_WORDS
 

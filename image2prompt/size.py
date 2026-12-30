@@ -12,7 +12,7 @@ MAX_MEGAPIXELS = 4.2
 
 
 def _snap(value: float, multiple: int) -> int:
-    return max(multiple, int(math.floor(value / multiple + 0.5)) * multiple)  # wie Math.round in der App
+    return max(multiple, int(math.floor(value / multiple + 0.5)) * multiple)
 
 
 def matched_size(width: int, height: int, megapixels: float = DEFAULT_MEGAPIXELS, multiple: int = MULTIPLE) -> tuple[int, int]:

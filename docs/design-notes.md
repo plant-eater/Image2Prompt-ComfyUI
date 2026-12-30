@@ -1,6 +1,6 @@
 # Entwurfsnotizen
 
-Dieses Projekt ist eigenständig. Die Notizen unten stammen aus dem Auftrag der früheren Desktop-App (Electron, nicht mehr weiterentwickelt) und halten fest, warum die Regeln und Grenzen so sind, wie sie sind. Sie wurden hierher übernommen, damit dieses Repository ohne ein anderes auskommt.
+Diese Notizen halten fest, warum die Regeln und Grenzen so sind, wie sie sind. Maßgeblich für den Wortlaut der Regeln ist immer `image2prompt/prompts.py`.
 
 ## Analyseauftrag an das Modell
 
@@ -17,10 +17,10 @@ Die Systemanweisung steht auf Englisch in `image2prompt/prompts.py` (`RULES`). S
 - Linienführung, Schattierung, Oberflächen und Texturen
 - Sichtbare Körnung, Rauschen, Unschärfe, Schärfe, niedrige Auflösung, Kompressionsartefakte
 
-Regeln für das Modell, wie sie ursprünglich gedacht waren:
+Leitlinien hinter den Regeln:
 
-- Sichtbare Merkmale von unsicheren Schlussfolgerungen trennen.
-- Kulturelle oder regionale Stilbezeichnungen nur verwenden, wenn konkrete sichtbare Merkmale sie stützen, und dann die Merkmale beschreiben.
+- Sichtbares beschreiben, bei unsicheren Schlüssen aber mutig sein, z. B. analogen Film annehmen, wenn genug dafür spricht.
+- Kulturelle oder regionale Stilbezeichnungen verwenden, wenn sichtbare Merkmale sie stützen, und die Merkmale zusätzlich beschreiben.
 - Ein eigenständiger, zusammenhängender englischer Prompt, der Komposition, Pose, Interaktion, Bildausschnitt und relevante Stilmerkmale erhält. Keine wichtigen Elemente erfinden, nie „recreate/copy the reference image“ schreiben.
 - Reihenfolge: Das Wichtigste zuerst (Motiv, Personen, Pose, Komposition), danach Licht und Stil, am Ende Feinheiten wie Textur und Artefakte. Die Reihenfolge steht in `DETAILED_SECTIONS` und ist zugleich die Reihenfolge der Abschnitte im JSON-Schema.
 
@@ -28,7 +28,7 @@ Regeln für das Modell, wie sie ursprünglich gedacht waren:
 
 - **Kurz:** etwa 40 bis 80 Wörter (`SHORT_MIN_WORDS`, `SHORT_MAX_WORDS`).
 - **Ausführlich:** Obergrenze einstellbar (`max_words`, 80 bis 2000). Ab 250 Wörtern wird abschnittsweise erzeugt (`SECTIONED_MIN_WORDS`).
-- **Hintergrund zu `KREA_TOKEN_HINT_WORDS = 380`:** Der offizielle Krea-2-Text-Encoder verarbeitet standardmäßig nur etwa 512 Tokens und schneidet den Rest ab. Das entspricht etwa 350 bis 400 englischen Wörtern. Deshalb gibt es ab etwa 380 Wörtern einen Hinweis neben der Wortanzahl. Prompts werden nie stillschweigend gekürzt.
+- **Hintergrund zu `KREA_TOKEN_HINT_WORDS = 380`:** Der [Referenzcode von Krea](https://github.com/krea-ai/krea-2/blob/main/encoder.py) und die [Diffusers-Pipeline](https://github.com/huggingface/diffusers/blob/main/src/diffusers/pipelines/krea2/pipeline_krea2.py) schneiden standardmäßig nach 512 Tokens ab, das sind etwa 350 bis 400 englische Wörter. [ComfyUI](https://github.com/comfyanonymous/ComfyUI/blob/master/comfy/text_encoders/qwen3vl.py) kürzt nicht (Stand Dezember 2026). Wie gut das Modell Text jenseits von 512 Tokens umsetzt, ist nicht dokumentiert. Deshalb gibt es ab 380 Wörtern einen Hinweis neben der Wortanzahl. Prompts werden nie stillschweigend gekürzt.
 
 ## Bildübergabe und Sicherheit
 
