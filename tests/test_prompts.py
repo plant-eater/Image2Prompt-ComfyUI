@@ -1,17 +1,13 @@
-from pathlib import Path
-
-import pytest
-
 from image2prompt import prompts
 
-APP_PROMPT = Path(__file__).resolve().parents[2] / "BildPrompter" / "src" / "main" / "prompts" / "analysis.ts"
 
-
-def test_rules_match_the_app_if_available():
-    if not APP_PROMPT.exists():
-        pytest.skip("BildPrompter nicht neben diesem Projekt")
-    source = APP_PROMPT.read_text(encoding="utf-8").replace("\\`", "`")
-    assert prompts.RULES in source
+def test_rules_keep_their_safety_clauses():
+    """Die Regeln sind die einzige Quelle der Wahrheit. Dieser Test hält die Schutzklauseln fest,
+    damit sie bei einer Überarbeitung des Textes nicht versehentlich verloren gehen."""
+    assert "only for people who are clearly adults" in prompts.RULES
+    assert "could be under 18" in prompts.RULES
+    assert "Never attach the name of a real person" in prompts.RULES
+    assert "Never write \"dynamic pose\"" in prompts.RULES
 
 
 def test_both_system_instructions_share_the_rules():

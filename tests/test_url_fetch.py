@@ -1,12 +1,13 @@
 import email.message
 import io
+import socket
 import urllib.error
 
 import pytest
 from fakes import png_bytes
 
 from image2prompt.errors import Image2PromptError
-from image2prompt.url_fetch import MAX_BYTES, fetch_image, is_blocked_ip, validate_url
+from image2prompt.url_fetch import MAX_BYTES, default_resolve, fetch_image, is_blocked_ip, validate_url
 
 PUBLIC = lambda host, port: ["93.184.216.34"]  # noqa: E731
 
@@ -32,7 +33,7 @@ def code_of(fn):
 
 
 @pytest.mark.parametrize("ip", ["127.0.0.1", "10.1.2.3", "192.168.0.1", "172.16.5.5", "169.254.169.254", "100.64.0.1",
-                                "0.0.0.0", "::1", "fe80::1", "fc00::1", "::ffff:127.0.0.1", "224.0.0.1"])
+                                "0.0.0.0", "::1", "fe80::1", "fe80::1%eth0", "fc00::1", "::ffff:127.0.0.1", "224.0.0.1"])
 def test_blocked_ips(ip):
     assert is_blocked_ip(ip)
 
@@ -98,3 +99,38 @@ def test_timeout():
         raise urllib.error.URLError(TimeoutError("timed out"))
 
     assert code_of(lambda: fetch_image("https://example.com/a", resolve=PUBLIC, open_url=slow)) == "url_timeout"
+
+
+@pytest.mark.parametrize("target,code", [
+    ("file:///etc/passwd", "url_invalid"),
+    ("https://user:pw@example.com/a.png", "url_invalid"),
+    ("http://localhost/a.png", "url_blocked"),
+    ("http://[::1]/a.png", "url_blocked"),
+    ("http://[::ffff:127.0.0.1]/a.png", "url_blocked"),
+    ("http://100.64.0.1/a.png", "url_blocked"),
+])
+def test_redirect_targets_are_checked_like_the_first_url(target, code):
+    def open_url(url, timeout):
+        raise redirect(url, target)
+
+    assert code_of(lambda: fetch_image("https://example.com/a.png", resolve=PUBLIC, open_url=open_url)) == code
+
+
+def test_redirect_without_location_is_an_http_error():
+    def open_url(url, timeout):
+        raise urllib.error.HTTPError(url, 302, "redirect", email.message.Message(), None)
+
+    assert code_of(lambda: fetch_image("https://example.com/a.png", resolve=PUBLIC, open_url=open_url)) == "url_http"
+
+
+def test_dns_failure_is_a_network_error(monkeypatch):
+    def fail(*args, **kwargs):
+        raise socket.gaierror("no such host")
+
+    monkeypatch.setattr(socket, "getaddrinfo", fail)
+    assert code_of(lambda: default_resolve("nowhere.invalid", 443)) == "url_network"
+
+
+def test_every_resolved_address_is_checked():
+    two = lambda host, port: ["93.184.216.34", "fd00::1"]  # noqa: E731
+    assert code_of(lambda: fetch_image("https://example.com/a.png", resolve=two, open_url=lambda u, t: Body(png_bytes()))) == "url_blocked"
