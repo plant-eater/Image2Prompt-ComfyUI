@@ -1,5 +1,6 @@
 import ast
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -25,7 +26,7 @@ def deps(client=None, key=FAKE_KEY, fetched=None):
 
 def run(d, **kw):
     args = dict(backend=pipeline.BACKEND_ONLINE, image=image_array(), url="", clip=None, length="kurz",
-                max_words=1000, user_note="", model="gemini-3.5-flash-lite", variation=0, deps=d)
+                max_words=100, user_note="", model="gemini-3.5-flash-lite", variation=0, deps=d)
     args.update(kw)
     return pipeline.run(**args)
 
@@ -99,3 +100,12 @@ def test_nodes_have_no_api_key_input():
                  and isinstance(node.args[0], ast.Constant)]
     assert "backend" in input_ids and "url" in input_ids
     assert not any("key" in i.lower() for i in input_ids)
+
+
+def test_workflow_migration_matches_the_input_order():
+    """Das Zusatzfeld von `variation` folgt direkt danach; web/workflow_migration.js fügt es an dieser Position ein."""
+    source = (ROOT / "nodes.py").read_text(encoding="utf-8")
+    names = re.findall(r'io\.\w+\.Input\("(\w+)"', source)
+    script = (ROOT / "web" / "workflow_migration.js").read_text(encoding="utf-8")
+    index = int(re.search(r"CONTROL_INDEX = (\d+)", script).group(1))
+    assert names[index - 1:index + 1] == ["variation", "match_size"]

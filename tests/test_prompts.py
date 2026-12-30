@@ -29,7 +29,17 @@ def test_ranges():
     assert prompts.detailed_range(1000) == (500, 1000)
     assert not prompts.use_sections("detailed", 249)
     assert prompts.use_sections("detailed", 250)
-    assert not prompts.use_sections("short", 2000)
+    assert prompts.use_sections("short", 2000)
+    assert not prompts.use_sections("short", 249)
+
+
+def test_short_is_capped_at_500_words():
+    assert prompts.word_limit("short", 1000) == 500
+    assert prompts.word_limit("short", 200) == 200
+    assert prompts.word_limit("detailed", 1000) == 1000
+    assert "250-500 words" in prompts.build_user_instruction("short", 1000)
+    assert "100-200 words" in prompts.build_user_instruction("short", 200)
+    assert prompts.response_schema("short", 1000) == prompts.build_sectioned_schema(500)
 
 
 def test_schemas():
@@ -37,7 +47,7 @@ def test_schemas():
     assert schema["required"] == list(prompts.SECTION_KEYS)
     for prop in schema["properties"].values():
         assert prop["type"] == "array" and prop["maxItems"] > prop["minItems"] >= 1
-    assert prompts.response_schema("short", 1000)["required"] == ["prompt"]
+    assert prompts.response_schema("short", 200)["required"] == ["prompt"]
 
 
 def test_user_note_is_appended_only_when_present():

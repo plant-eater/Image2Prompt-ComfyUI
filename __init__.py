@@ -5,4 +5,6 @@
 if __package__:
     from .nodes import comfy_entrypoint
 
-    __all__ = ["comfy_entrypoint"]
+    WEB_DIRECTORY = "./web"
+
+    __all__ = ["comfy_entrypoint", "WEB_DIRECTORY"]

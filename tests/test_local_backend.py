@@ -25,11 +25,20 @@ def test_detailed_generates_one_paragraph_per_section():
     assert progress[-1] == (8, 8)
 
 
-def test_short_is_a_single_call():
+def test_below_250_words_is_a_single_call():
     clip = FakeClip(lambda t, n: "<think>planning</think>Prompt: A red fox in snow")
-    assert analyze_local(clip, IMG, "short", 1000) == "A red fox in snow"
+    assert analyze_local(clip, IMG, "short", 200) == "A red fox in snow"
     assert len(clip.tokenize_calls) == 1
-    assert "40-80 words" in clip.tokenize_calls[0][0]
+    assert "100-200 words" in clip.tokenize_calls[0][0]
+
+
+def test_short_uses_sections_capped_at_500_words():
+    short, detailed_500 = FakeClip(), FakeClip()
+    analyze_local(short, IMG, "short", 1000)
+    analyze_local(detailed_500, IMG, "detailed", 500)
+    assert len(short.tokenize_calls) == 8
+    assert short.tokenize_calls == detailed_500.tokenize_calls
+    assert short.generate_calls == detailed_500.generate_calls
 
 
 def test_missing_clip():

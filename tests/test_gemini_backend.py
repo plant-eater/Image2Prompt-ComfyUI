@@ -31,9 +31,9 @@ def test_sends_image_instruction_schema_and_joins_sections_in_order():
     assert paragraphs[-1].startswith("details")
 
 
-def test_short_uses_single_prompt_schema():
+def test_below_250_words_uses_single_prompt_schema():
     client = FakeClient(Resp(json.dumps({"prompt": "A red fox"})))
-    assert run(client, length="short") == "A red fox"
+    assert run(client, length="short", max_words=200) == "A red fox"
     assert client.models.calls[0]["config"]["response_json_schema"]["required"] == ["prompt"]
 
 
