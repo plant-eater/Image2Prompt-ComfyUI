@@ -1,6 +1,6 @@
 # Image2Prompt-ComfyUI
 
-ComfyUI-Nodes, die aus einem Bild einen englischen Prompt für Krea 2 machen. Gegenstück zur Desktop-App [Image2Prompt](https://github.com/plant-eater/Image2Prompt), mit derselben Systemanweisung.
+ComfyUI-Nodes, die aus einem Bild einen englischen Prompt für Krea 2 machen.
 
 - **Online:** Google Gemini (Standard `gemini-3.5-flash-lite`) mit deinem eigenen API-Schlüssel.
 - **Lokal:** ein Vision-Sprachmodell, das ComfyUI ohnehin geladen hat, z. B. Qwen3-VL 4B aus dem Krea-2-Workflow. Kein Schlüssel, keine Kosten, keine Daten an Google.
@@ -147,7 +147,7 @@ python3 -m venv .venv
 
 Die Tests laufen ohne ComfyUI und ohne torch; Gemini und das lokale Modell sind simuliert. `nodes.py` ist die dünne ComfyUI-Schicht und wird nur in echtem ComfyUI geprüft.
 
-Die Regeln in `image2prompt/prompts.py` stammen aus `src/main/prompts/analysis.ts` der App. Ein Test vergleicht beide, wenn die App im Nachbarordner `../BildPrompter` liegt.
+Die Regeln in `image2prompt/prompts.py` sind die einzige Quelle der Wahrheit; Hintergrund und Begründung stehen in [docs/design-notes.md](docs/design-notes.md). Der Live-Test gegen die echte Gemini-API (`tests/live/`) läuft nur, wenn `GEMINI_API_KEY` gesetzt ist.
 
 ## Bekannte Einschränkungen
 

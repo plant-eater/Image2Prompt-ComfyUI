@@ -1,4 +1,4 @@
-"""Bereinigung der Modellantwort, übertragen aus BildPrompter (response-parser.ts)."""
+"""Bereinigung der Modellantwort."""
 
 from __future__ import annotations
 

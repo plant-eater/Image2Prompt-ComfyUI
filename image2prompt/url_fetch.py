@@ -1,4 +1,4 @@
-"""Bild per URL laden, mit SSRF-Schutz wie in BildPrompter.
+"""Bild per URL laden, mit SSRF-Schutz.
 
 - nur http und https, keine Zugangsdaten in der URL
 - jede aufgelöste Adresse muss öffentlich sein (keine lokalen, privaten oder reservierten Netze)

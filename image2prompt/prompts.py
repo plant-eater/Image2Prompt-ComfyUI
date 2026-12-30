@@ -1,7 +1,7 @@
 """Anweisungen an das Sprachmodell.
 
-Die Regeln stammen 1:1 aus BildPrompter (src/main/prompts/analysis.ts). Wer sie dort
-ändert, muss sie hier nachziehen. Bewusst auf Englisch, weil der Prompt für Krea 2
+Dies ist die einzige Quelle der Wahrheit für die Regeln. Hintergrund und Begründung
+stehen in docs/design-notes.md. Bewusst auf Englisch, weil der Prompt für Krea 2
 englisch sein soll.
 """
 
